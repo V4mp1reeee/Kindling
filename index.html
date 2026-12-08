@@ -623,6 +623,7 @@ footer ul a:hover{text-decoration:underline}
   // ====== EDIT THESE BEFORE LAUNCH ======
   var CONFIG = {
     inbox: "S1lMRU5NV0FMRTJAZ21haWwuY29t", // where submissions go (encoded so it never appears on the page)
+    accessKey: "9d92e5b2-1558-468c-883b-e46952a58275",                         // paste your Web3Forms access key here (see README). Recommended.
     formId: "",                            // optional: FormSubmit's private alias, replaces the inbox once you have it (see README)
     heroVideo: "hero.mp4",                 // drop a clip with this name next to index.html and it replaces the photo
     communityDiscount: 0.20                // 20% off for schools, teams, churches, clubs
@@ -747,13 +748,22 @@ footer ul a:hover{text-decoration:underline}
     data._template = "table"; data._captcha = "false";
     var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
     msg.className = "form-msg"; msg.textContent = "Sending...";
-    var fail = function(){ btn.disabled = false; msg.textContent = "That didn't send. Please check your connection and try again in a minute."; };
-    var target = CONFIG.formId || atob(CONFIG.inbox);
+    var dbg = location.hash === "#debug";
+    var fail = function(why){ btn.disabled = false; if(window.console) console.warn("Kindling form:", why);
+      msg.textContent = "That didn't send. Please check your connection and try again in a minute." + (dbg && why ? " [" + why + "]" : ""); };
+    var target = CONFIG.formId || atob(CONFIG.inbox), url = "https://formsubmit.co/ajax/" + target;
+    if(CONFIG.accessKey){
+      url = "https://api.web3forms.com/submit"; data.access_key = CONFIG.accessKey; data.subject = data._subject; data.from_name = "Kindling website";
+      delete data._honey; delete data._template; delete data._captcha; delete data._subject;
+    }
     try{
-      fetch("https://formsubmit.co/ajax/" + target, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(data)})
-        .then(function(r){ return r.json(); })
-        .then(function(j){ if(!j || (j.success !== "true" && j.success !== true)) throw new Error(); btn.disabled = false; msg.className = "form-msg ok"; msg.textContent = "Got it, thank you. We'll email you within one business day."; form.reset(); })
-        .catch(fail);
+      fetch(url, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"}, body:JSON.stringify(data)})
+        .then(function(r){ return r.text().then(function(t){ var j = null; try{ j = JSON.parse(t); }catch(e){} return {ok:r.ok, status:r.status, j:j, t:t}; }); })
+        .then(function(x){
+          if(x.j && (x.j.success === "true" || x.j.success === true)){ btn.disabled = false; msg.className = "form-msg ok"; msg.textContent = "Got it, thank you. We'll email you within one business day."; form.reset(); bf.hidden = true; return; }
+          fail("HTTP " + x.status + ": " + ((x.j && x.j.message) || x.t.slice(0,120)));
+        })
+        .catch(function(e){ fail("network: " + e); });
     }catch(err){ fail(); }
   });
 })();

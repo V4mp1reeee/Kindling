@@ -38,3 +38,10 @@ The form sends each request to your personal inbox through FormSubmit. Your addr
 2. FormSubmit emails you an activation link. Click it. Requests then arrive as emails.
 3. Optional, more private: in that email FormSubmit gives a random alias. Paste it into CONFIG.formId in index.html and the address is not in the page at all.
 Check spam the first time. The api/audit.js function is now optional and not used by the form.
+
+
+MORE RELIABLE EMAIL SETUP (recommended): Web3Forms
+1. Go to web3forms.com, enter your email, and they email you a free access key. Nothing to activate per form.
+2. Open index.html, find CONFIG near the bottom, and paste the key between the quotes of accessKey.
+3. Re-upload index.html. Submissions now arrive in your inbox. The key is safe to be public and your address never appears on the page.
+Tip: add #debug to the end of your site address before submitting to see the exact reason if a send fails.
